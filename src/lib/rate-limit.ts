@@ -17,6 +17,13 @@ function buckets(): Map<string, Bucket> {
   return globalForLimit.proofdexRateLimit;
 }
 
+function prune(store: Map<string, Bucket>, now: number) {
+  for (const [key, bucket] of store) {
+    bucket.timestamps = bucket.timestamps.filter((stamp) => now - stamp < WINDOW_MS);
+    if (bucket.timestamps.length === 0) store.delete(key);
+  }
+}
+
 function checkLimit(
   store: Map<string, Bucket>,
   ip: string,
@@ -26,6 +33,7 @@ function checkLimit(
   retryAfterSeconds: number;
 } {
   const now = Date.now();
+  prune(store, now);
   const key = ip || "unknown";
   const bucket = store.get(key) ?? { timestamps: [] };
   bucket.timestamps = bucket.timestamps.filter((stamp) => now - stamp < WINDOW_MS);

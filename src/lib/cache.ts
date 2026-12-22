@@ -5,6 +5,12 @@ import { cacheKey, shouldUseMockData } from "@/lib/normalize";
 import type { CardData } from "@/lib/types";
 
 const TTL_MS = 24 * 60 * 60 * 1000;
+const FALLBACK_TTL_MS = 10 * 60 * 1000;
+
+function cacheTtlMs(card: CardData): number {
+  if (!shouldUseMockData() && card.isMock) return FALLBACK_TTL_MS;
+  return TTL_MS;
+}
 
 type MemoryEntry = { expiresAt: number; card: CardData };
 
@@ -32,18 +38,12 @@ export async function readCachedCard(
       [key],
     );
     const payload = result.rows[0]?.payload;
-    if (!payload) return null;
-    if (!shouldUseMockData() && payload.isMock) return null;
-    return { ...payload, cached: true };
+    return payload ? { ...payload, cached: true } : null;
   }
 
   const entry = memoryCache().get(key);
   if (!entry) return null;
   if (entry.expiresAt <= Date.now()) {
-    memoryCache().delete(key);
-    return null;
-  }
-  if (!shouldUseMockData() && entry.card.isMock) {
     memoryCache().delete(key);
     return null;
   }
@@ -53,22 +53,23 @@ export async function readCachedCard(
 export async function writeCachedCard(card: CardData): Promise<void> {
   const key = cacheKey(card.handle, card.githubUsername);
   const stored: CardData = { ...card, cached: false };
+  const ttlMs = cacheTtlMs(card);
   const pool = getPool();
 
   if (pool) {
     await pool.query(
       `INSERT INTO cards (cache_key, handle, github_username, payload, is_mock, created_at, expires_at)
-       VALUES ($1, $2, $3, $4::jsonb, $5, NOW(), NOW() + INTERVAL '24 hours')
+       VALUES ($1, $2, $3, $4::jsonb, $5, NOW(), NOW() + ($6::int * INTERVAL '1 millisecond'))
        ON CONFLICT (cache_key) DO UPDATE SET
          payload = EXCLUDED.payload,
          is_mock = EXCLUDED.is_mock,
          github_username = EXCLUDED.github_username,
          created_at = NOW(),
-         expires_at = NOW() + INTERVAL '24 hours'`,
-      [key, card.handle, card.githubUsername, JSON.stringify(stored), card.isMock],
+         expires_at = NOW() + ($6::int * INTERVAL '1 millisecond')`,
+      [key, card.handle, card.githubUsername, JSON.stringify(stored), card.isMock, ttlMs],
     );
     return;
   }
 
-  memoryCache().set(key, { expiresAt: Date.now() + TTL_MS, card: stored });
+  memoryCache().set(key, { expiresAt: Date.now() + ttlMs, card: stored });
 }

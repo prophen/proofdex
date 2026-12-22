@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { headers } from "next/headers";
 import { getCard } from "@/lib/card";
 import { OgCardImage } from "@/lib/og-card";
 import { getMockBundle } from "@/lib/mock";
@@ -16,10 +17,15 @@ export default async function Image({
 }) {
   const { handle } = await params;
   const normalized = normalizeHandle(handle) ?? "pixel_builder";
+  const headerStore = await headers();
+  const forwarded =
+    headerStore.get("x-vercel-forwarded-for") || headerStore.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim() || headerStore.get("x-real-ip") || "unknown";
 
   try {
     const card = await getCard({
       handleRaw: normalized,
+      ip,
       recordGeneration: false,
     });
     return new ImageResponse(<OgCardImage card={card} />, { ...size });

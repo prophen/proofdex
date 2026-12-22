@@ -11,6 +11,9 @@ export function isBotUserAgent(userAgent: string | null): boolean {
 }
 
 export function clientIp(request: Request): string {
+  // Prefer platform-set headers. On Vercel these are overwritten by the proxy.
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) return vercelForwarded.split(",")[0]?.trim() || "unknown";
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
   return request.headers.get("x-real-ip") || "unknown";

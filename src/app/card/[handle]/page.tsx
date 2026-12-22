@@ -47,7 +47,8 @@ async function loadCard(handle: string, gh?: string): Promise<
 > {
   try {
     const headerStore = await headers();
-    const forwarded = headerStore.get("x-forwarded-for");
+    const forwarded =
+      headerStore.get("x-vercel-forwarded-for") || headerStore.get("x-forwarded-for");
     const ip = forwarded?.split(",")[0]?.trim() || headerStore.get("x-real-ip") || "unknown";
     const card = await getCard({
       handleRaw: handle,
