@@ -20,7 +20,6 @@ export default async function Image({
   try {
     const card = await getCard({
       handleRaw: normalized,
-      skipRateLimit: true,
       recordGeneration: false,
     });
     return new ImageResponse(<OgCardImage card={card} />, { ...size });

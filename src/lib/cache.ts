@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getPool } from "@/lib/db";
-import { cacheKey } from "@/lib/normalize";
+import { cacheKey, shouldUseMockData } from "@/lib/normalize";
 import type { CardData } from "@/lib/types";
 
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -32,12 +32,18 @@ export async function readCachedCard(
       [key],
     );
     const payload = result.rows[0]?.payload;
-    return payload ? { ...payload, cached: true } : null;
+    if (!payload) return null;
+    if (!shouldUseMockData() && payload.isMock) return null;
+    return { ...payload, cached: true };
   }
 
   const entry = memoryCache().get(key);
   if (!entry) return null;
   if (entry.expiresAt <= Date.now()) {
+    memoryCache().delete(key);
+    return null;
+  }
+  if (!shouldUseMockData() && entry.card.isMock) {
     memoryCache().delete(key);
     return null;
   }

@@ -45,7 +45,11 @@ export function CardExperience({ card }: { card: CardData }) {
 
   async function downloadPng() {
     if (!cardRef.current) return;
-    const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 });
+    const dataUrl = await toPng(cardRef.current, {
+      cacheBust: true,
+      pixelRatio: 2,
+      backgroundColor: "#09090b",
+    });
     const link = document.createElement("a");
     link.download = `proofdex-${card.handle}.png`;
     link.href = dataUrl;
@@ -102,14 +106,17 @@ export function CardExperience({ card }: { card: CardData }) {
         >
           Proof of Work
         </button>
+      </div>
+
+      <div
+        ref={cardRef}
+        className="flex flex-col items-center gap-3 rounded-[32px] bg-[#09090b] p-4"
+      >
         {card.isMock ? (
-          <span className="rounded-full border border-amber-200/40 px-3 py-1 text-xs uppercase tracking-[0.18em] text-amber-100">
+          <span className="rounded-full border border-amber-200/50 bg-stone-950 px-3 py-1 text-xs uppercase tracking-[0.18em] text-amber-100">
             Demo Data
           </span>
         ) : null}
-      </div>
-
-      <div ref={cardRef} className="rounded-[32px] p-2">
         <TradingCard card={card} mode={mode} />
       </div>
 

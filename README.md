@@ -137,3 +137,5 @@ See `.env.example`. Never commit real keys.
 - `STATS_SECRET`
 - `VISITOR_HASH_SALT`
 - `USE_MOCK_DATA`
+
+Optional: `NEXT_PUBLIC_APP_URL` sets the public origin for Open Graph image URLs on self-hosted production. On Vercel, ProofDex uses `VERCEL_PROJECT_PRODUCTION_URL` or `VERCEL_URL` when that value is unset.

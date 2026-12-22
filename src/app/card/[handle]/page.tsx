@@ -28,11 +28,14 @@ export async function generateMetadata({
     });
     const title = `${card.displayName} (@${card.handle})`;
     const description = `${card.rarity} ${card.archetype} · Talk-to-Ship ${card.talkToShipScore}/99 · ${card.githubLabel}`;
+    const image = card.githubUsername
+      ? `/api/og/${encodeURIComponent(card.handle)}?gh=${encodeURIComponent(card.githubUsername)}`
+      : `/api/og/${encodeURIComponent(card.handle)}`;
     return {
       title,
       description,
-      openGraph: { title, description },
-      twitter: { card: "summary_large_image", title, description },
+      openGraph: { title, description, images: [image] },
+      twitter: { card: "summary_large_image", title, description, images: [image] },
     };
   } catch {
     return { title: `@${handle}` };

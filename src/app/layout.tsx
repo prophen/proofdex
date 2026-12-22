@@ -19,8 +19,22 @@ const fraunces = Fraunces({
   subsets: ["latin"],
 });
 
+function resolveMetadataBase(): URL | undefined {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL;
+  if (explicit) return new URL(explicit);
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (vercelHost) {
+    return new URL(`https://${vercelHost.replace(/^https?:\/\//, "")}`);
+  }
+  if (process.env.NODE_ENV !== "production") {
+    return new URL("http://localhost:3000");
+  }
+  return undefined;
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  metadataBase: resolveMetadataBase(),
   title: {
     default: "ProofDex",
     template: "%s · ProofDex",

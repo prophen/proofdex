@@ -4,6 +4,7 @@ import { buildCardData } from "@/lib/derive";
 import { getMockBundle } from "@/lib/mock";
 import { normalizeHandle } from "@/lib/normalize";
 import { OgCardImage } from "@/lib/og-card";
+import { clientIp } from "@/lib/visitor";
 
 export async function GET(
   request: Request,
@@ -18,7 +19,7 @@ export async function GET(
     const card = await getCard({
       handleRaw: normalized,
       githubRaw: github,
-      skipRateLimit: true,
+      ip: clientIp(request),
       recordGeneration: false,
     });
     return new ImageResponse(<OgCardImage card={card} />, {

@@ -75,16 +75,21 @@ function parseRepo(value: unknown): GitHubRepo | null {
 export async function fetchGitHubProof(username: string): Promise<GitHubProof> {
   const [userJson, reposJson, eventsJson, pullsJson] = await Promise.all([
     githubGet(`/users/${encodeURIComponent(username)}`),
-    githubGet(`/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=10`),
+    githubGet(
+      `/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=10&type=owner`,
+    ),
     githubGet(`/users/${encodeURIComponent(username)}/events/public?per_page=100`),
     githubGet(
-      `/search/issues?q=${encodeURIComponent(`author:${username} is:pr`)}&per_page=1`,
+      `/search/issues?q=${encodeURIComponent(`author:${username} is:pr is:public`)}&per_page=1`,
     ),
   ]);
 
   const user = asRecord(userJson) ?? {};
   const repos = Array.isArray(reposJson)
-    ? reposJson.map(parseRepo).filter((repo): repo is GitHubRepo => Boolean(repo))
+    ? reposJson
+        .filter((repo) => asRecord(repo)?.private !== true)
+        .map(parseRepo)
+        .filter((repo): repo is GitHubRepo => Boolean(repo))
     : [];
 
   const events = Array.isArray(eventsJson) ? eventsJson : [];
@@ -95,8 +100,9 @@ export async function fetchGitHubProof(username: string): Promise<GitHubProof> {
     const type = asString(row?.type);
     if (type === "PushEvent") {
       const payload = asRecord(row?.payload);
-      const commits = Array.isArray(payload?.commits) ? payload.commits.length : 1;
-      recentCommits += commits;
+      const sized = asNumber(payload?.size);
+      const listed = Array.isArray(payload?.commits) ? payload.commits.length : 0;
+      recentCommits += sized || listed || 1;
     }
     if (type === "PullRequestEvent") recentPullRequests += 1;
   }

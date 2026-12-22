@@ -21,7 +21,8 @@ export function normalizeGitHubUsername(
 }
 
 export function cacheKey(handle: string, githubUsername: string | null): string {
-  return `${handle}::${githubUsername?.toLowerCase() ?? ""}`;
+  const mode = shouldUseMockData() ? "mock" : "live";
+  return `${mode}::${handle}::${githubUsername?.toLowerCase() ?? ""}`;
 }
 
 export function shouldUseMockData(): boolean {

@@ -170,9 +170,12 @@ export function getMockBundle(
     return {
       ...curated,
       github: githubUsername
-        ? curated.github ?? githubProof(githubUsername, githubUsername, [
-            repo(githubUsername, "weekend-kit", "A fictional weekend project", 12, "TypeScript"),
-          ], 8, 3, 6)
+        ? curated.github &&
+          curated.github.username.toLowerCase() === githubUsername.toLowerCase()
+          ? curated.github
+          : githubProof(githubUsername, githubUsername, [
+              repo(githubUsername, "weekend-kit", "A fictional weekend project", 12, "TypeScript"),
+            ], 8, 3, 6)
         : null,
     };
   }
