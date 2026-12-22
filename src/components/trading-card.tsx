@@ -36,7 +36,7 @@ export function TradingCard({
   }
 
   return (
-    <div className="mx-auto [perspective:1200px]">
+    <div className="mx-auto w-full [overflow-wrap:anywhere] [perspective:1200px]">
       <div
         ref={ref}
         onPointerMove={onPointerMove}
@@ -77,7 +77,7 @@ function RetroFace({
           <h2 className="font-serif text-2xl leading-tight">{card.displayName}</h2>
           <p className="text-sm text-stone-400">@{card.handle}</p>
         </div>
-        <div className="text-right">
+        <div className="shrink-0 text-right">
           <p className="text-xs uppercase tracking-[0.2em] text-amber-200">{card.rarity}</p>
           <p className="font-serif text-xl">HP {card.hp}</p>
         </div>

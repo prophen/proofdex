@@ -8,47 +8,16 @@ import type {
   XProfile,
 } from "@/lib/types";
 
-const SHIP_WORDS = [
-  "ship",
-  "shipped",
-  "launch",
-  "launched",
-  "merge",
-  "merged",
-  "deploy",
-  "deployed",
-  "release",
-  "released",
-  "commit",
-  "pushed",
-  "pr ",
-  "changelog",
-];
+const SHIP_WORDS = /\b(shipped|launched|merged|deployed|released|committed|pushed|published|changelog)\b/i;
+const TALK_WORDS = /\b(soon|thinking|ideas?|planning|maybe|threads?|hot take|someday)\b/i;
 
-const TALK_WORDS = [
-  "soon",
-  "thinking",
-  "idea",
-  "planning",
-  "maybe",
-  "thread",
-  "hot take",
-  "someday",
+const ARCHETYPES = [
+  { name: "Lorekeeper", pattern: /\b(docs?|guides?|readme|cookbook|glossary|tutorials?)\b/i },
+  { name: "Pixel Mage", pattern: /\b(design(?:ing)?|ui|pixels?|shaders?|css|sprites?|frames?|keyboard shortcuts?|prototype)\b/i },
+  { name: "Patch Knight", pattern: /\b(fix(?:ed)?|bugs?|patch(?:es)?|hotfix|retry)\b/i },
+  { name: "Mentor", pattern: /\b(learn|teach|explain|tips?|how to)\b/i },
+  { name: "Guildmaster", pattern: /\b(community|feedback|users|crew)\b/i },
 ];
-
-const ARCHETYPES: { name: string; words: string[] }[] = [
-  { name: "Shipwright", words: ["ship", "launch", "deploy", "release", "merge"] },
-  { name: "Lorekeeper", words: ["docs", "guide", "write", "readme", "changelog"] },
-  { name: "Pixel Mage", words: ["design", "ui", "pixel", "shader", "css"] },
-  { name: "Patch Knight", words: ["fix", "bug", "patch", "hotfix", "retry"] },
-  { name: "Mentor", words: ["learn", "teach", "explain", "tip", "how"] },
-  { name: "Guildmaster", words: ["community", "feedback", "users", "crew"] },
-];
-
-function countHits(text: string, words: string[]): number {
-  const haystack = text.toLowerCase();
-  return words.reduce((sum, word) => sum + (haystack.includes(word) ? 1 : 0), 0);
-}
 
 function originalPosts(posts: XPost[]): XPost[] {
   const originals = posts.filter((post) => !post.isReply && post.text.trim());
@@ -106,9 +75,10 @@ export function deriveTalkToShipScore(
   github: GitHubProof | null,
 ): number {
   const texts = originalPosts(posts).map((post) => post.text);
-  const ship = texts.reduce((sum, text) => sum + countHits(text, SHIP_WORDS), 0);
-  const talk = texts.reduce((sum, text) => sum + countHits(text, TALK_WORDS), 0);
-  let score = 42 + ship * 6 - talk * 4;
+  const ship = texts.filter((text) => SHIP_WORDS.test(text)).length;
+  const talk = texts.filter((text) => TALK_WORDS.test(text) && !SHIP_WORDS.test(text)).length;
+  // Count each post once and cap the feed contribution regardless of sample size.
+  let score = 42 + (36 * ship - 24 * talk) / Math.max(4, texts.length);
   if (github) {
     score += Math.min(20, github.recentCommits / 4);
     score += Math.min(12, github.recentPullRequests);
@@ -118,11 +88,15 @@ export function deriveTalkToShipScore(
 }
 
 export function deriveArchetype(posts: XPost[]): string {
-  const blob = posts.map((post) => post.text).join(" \n ");
+  const originals = originalPosts(posts);
   let best = { name: "Builder", hits: 0 };
-  for (const archetype of ARCHETYPES) {
-    const hits = countHits(blob, archetype.words);
-    if (hits > best.hits) best = { name: archetype.name, hits };
+  for (const { name, pattern } of ARCHETYPES) {
+    const hits = originals.filter((post) => pattern.test(post.text)).length;
+    if (hits > best.hits) best = { name, hits };
+  }
+  const shipments = originals.filter((post) => SHIP_WORDS.test(post.text)).length;
+  if (shipments > 0 && (best.hits < 2 || shipments >= 2 * best.hits)) {
+    return "Shipwright";
   }
   return best.name;
 }
@@ -147,7 +121,8 @@ function clip(text: string, max = 88): string {
 
 export function deriveSignatureMoves(posts: XPost[]): [string, string] {
   const ranked = [...originalPosts(posts)].sort(
-    (a, b) => b.likes + b.retweets * 2 - (a.likes + a.retweets * 2),
+    (a, b) => Number(SHIP_WORDS.test(b.text)) - Number(SHIP_WORDS.test(a.text)) ||
+      b.likes + b.retweets * 2 - (a.likes + a.retweets * 2),
   );
   const first = ranked[0]?.text ?? "Posts a crisp build note.";
   const second =
@@ -161,14 +136,16 @@ export function deriveWeakness(
   talkToShipScore: number,
   github: GitHubProof | null,
 ): string {
-  const talk = originalPosts(posts).reduce(
-    (sum, post) => sum + countHits(post.text, TALK_WORDS),
-    0,
-  );
-  if (!github) return "No public repo trail — the lore is louder than the loot.";
+  const talk = originalPosts(posts).filter((post) => TALK_WORDS.test(post.text)).length;
+  if (!github) return "GitHub slot empty. Repo powers remain a mystery.";
   if (talkToShipScore < 45) return "Announces the quest before packing the bag.";
   if (talk >= 3) return "Can be delayed by a perfectly crafted thread.";
-  return "Refactors the tutorial instead of shipping the sequel.";
+  switch (deriveArchetype(posts)) {
+    case "Pixel Mage": return "Loses a turn nudging a button one pixel left.";
+    case "Patch Knight": return "One more edge case before bedtime.";
+    case "Shipwright": return "Ships the sequel before writing the release notes.";
+    default: return "Refactors the tutorial instead of shipping the sequel.";
+  }
 }
 
 export function deriveFlavorQuote(profile: XProfile, posts: XPost[]): string {

@@ -110,7 +110,7 @@ export function CardExperience({ card }: { card: CardData }) {
 
       <div
         ref={cardRef}
-        className="flex flex-col items-center gap-3 rounded-[32px] bg-[#09090b] p-4"
+        className="flex w-full max-w-[412px] flex-col items-center gap-3 rounded-[32px] bg-[#09090b] p-4"
       >
         {card.isMock ? (
           <span className="rounded-full border border-amber-200/50 bg-stone-950 px-3 py-1 text-xs uppercase tracking-[0.18em] text-amber-100">
