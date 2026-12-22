@@ -66,7 +66,7 @@ export async function writeCachedCard(card: CardData): Promise<void> {
          github_username = EXCLUDED.github_username,
          created_at = NOW(),
          expires_at = NOW() + ($6::int * INTERVAL '1 millisecond')
-       WHERE cards.is_mock = TRUE OR EXCLUDED.is_mock = FALSE`,
+       WHERE cards.expires_at <= NOW() OR cards.is_mock = TRUE OR EXCLUDED.is_mock = FALSE`,
       [key, card.handle, card.githubUsername, JSON.stringify(stored), card.isMock, ttlMs],
     );
     return;
