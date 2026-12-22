@@ -12,7 +12,12 @@ import {
   githubProofFromMindcaseRepos,
 } from "@/lib/mindcase";
 import { getMockBundle } from "@/lib/mock";
-import { normalizeGitHubUsername, normalizeHandle, shouldUseMockData } from "@/lib/normalize";
+import {
+  cacheKey,
+  normalizeGitHubUsername,
+  normalizeHandle,
+  shouldUseMockData,
+} from "@/lib/normalize";
 import { checkFreshGenerationLimit } from "@/lib/rate-limit";
 import type { CardData, GitHubProof } from "@/lib/types";
 import { visitorHash } from "@/lib/visitor";
@@ -117,6 +122,46 @@ export async function getCard(options: {
   const cached = await readCachedCard(handle, githubUsername);
   if (cached) return cached;
 
+  const key = cacheKey(handle, githubUsername);
+  const pending = inflight().get(key);
+  if (pending) return pending;
+
+  const work = mintFreshCard({
+    handle,
+    githubUsername,
+    ip: options.ip,
+    referrer: options.referrer,
+    skipRateLimit: options.skipRateLimit,
+    recordGeneration: options.recordGeneration,
+  }).finally(() => {
+    inflight().delete(key);
+  });
+  inflight().set(key, work);
+  return work;
+}
+
+const globalForInflight = globalThis as typeof globalThis & {
+  proofdexInflight?: Map<string, Promise<CardData>>;
+};
+
+function inflight(): Map<string, Promise<CardData>> {
+  if (!globalForInflight.proofdexInflight) {
+    globalForInflight.proofdexInflight = new Map();
+  }
+  return globalForInflight.proofdexInflight;
+}
+
+async function mintFreshCard(options: {
+  handle: string;
+  githubUsername: string | null;
+  ip?: string;
+  referrer?: string | null;
+  skipRateLimit?: boolean;
+  recordGeneration?: boolean;
+}): Promise<CardData> {
+  const cached = await readCachedCard(options.handle, options.githubUsername);
+  if (cached) return cached;
+
   if (!options.skipRateLimit) {
     const limit = checkFreshGenerationLimit(options.ip || "unknown");
     if (!limit.ok) {
@@ -128,14 +173,14 @@ export async function getCard(options: {
     }
   }
 
-  const card = await buildFreshCard(handle, githubUsername);
+  const card = await buildFreshCard(options.handle, options.githubUsername);
   await writeCachedCard(card);
 
   if (options.recordGeneration !== false) {
     await recordEvent({
       eventType: "card_generated",
-      handle,
-      hasGithub: Boolean(githubUsername),
+      handle: options.handle,
+      hasGithub: Boolean(options.githubUsername),
       visitorHash: visitorHash(options.ip || "unknown"),
       referrer: options.referrer ?? null,
       isMock: card.isMock,
