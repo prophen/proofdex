@@ -29,6 +29,8 @@ async function recordClientEvent(
 
 export function CardExperience({ card }: { card: CardData }) {
   const [mode, setMode] = useState<CardMode>("retro");
+  const [playing, setPlaying] = useState(false);
+  const [light, setLight] = useState(-60);
   const [status, setStatus] = useState("");
   const cardRef = useRef<HTMLDivElement>(null);
   const path = useMemo(() => cardPath(card), [card]);
@@ -38,6 +40,8 @@ export function CardExperience({ card }: { card: CardData }) {
   }
 
   async function switchMode(next: CardMode) {
+    setPlaying(false);
+    setLight(-60);
     setMode(next);
     captureEvent("card_mode_switched", { mode: next });
     await recordClientEvent("card_mode_switched", card);
@@ -48,7 +52,7 @@ export function CardExperience({ card }: { card: CardData }) {
     const dataUrl = await toPng(cardRef.current, {
       cacheBust: true,
       pixelRatio: 2,
-      backgroundColor: "#09090b",
+      backgroundColor: "#12102d",
     });
     const link = document.createElement("a");
     link.download = `proofdex-${card.handle}.png`;
@@ -84,44 +88,46 @@ export function CardExperience({ card }: { card: CardData }) {
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-6">
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          aria-pressed={mode === "retro"}
-          onClick={() => void switchMode("retro")}
-          className={`rounded-full px-4 py-2 text-sm ${
-            mode === "retro" ? "bg-amber-300 text-stone-950" : "bg-white/10 text-stone-200"
-          }`}
-        >
-          Retro Holographic
-        </button>
-        <button
-          type="button"
-          aria-pressed={mode === "proof_of_work"}
-          onClick={() => void switchMode("proof_of_work")}
-          className={`rounded-full px-4 py-2 text-sm ${
-            mode === "proof_of_work" ? "bg-stone-100 text-stone-950" : "bg-white/10 text-stone-200"
-          }`}
-        >
-          Proof of Work
-        </button>
-      </div>
-
+    <div className="flex w-full flex-col items-center gap-4">
       <div
         ref={cardRef}
-        className="flex w-full max-w-[412px] flex-col items-center gap-3 rounded-[32px] bg-[#09090b] p-4"
+        className={`flex w-full flex-col items-center gap-4 pb-2 ${playing ? "playing" : ""}`}
+        style={{ "--light": light + "%" } as React.CSSProperties}
+        onAnimationEnd={() => setPlaying(false)}
       >
-        {card.isMock ? (
-          <span className="rounded-full border border-amber-200/50 bg-stone-950 px-3 py-1 text-xs uppercase tracking-[0.18em] text-amber-100">
-            Demo Data
-          </span>
-        ) : null}
-        <TradingCard card={card} mode={mode} />
+        <TradingCard key={mode} card={card} mode={mode} />
+        {card.isMock && <span className="text-sm font-bold text-indigo-200">Demo Data</span>}
       </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button className="action-btn" aria-pressed={mode === "retro"} onClick={() => void switchMode("retro")}>
+          Holographic
+        </button>
+        <button className="action-btn" aria-pressed={mode === "proof_of_work"} onClick={() => void switchMode("proof_of_work")}>
+          Proof of Work
+        </button>
+        {mode === "retro" && (
+          <>
+            <button className="action-btn play" onClick={() => setPlaying(!playing)}>
+              {playing ? "Stop foil" : "Play foil"}
+            </button>
+            <button className="action-btn shift" onClick={() => setLight(light >= 80 ? -60 : light < 0 ? 20 : light + 30)}>
+              Shift foil
+            </button>
+          </>
+        )}
+      </div>
+      <details className="w-full rounded-2xl bg-[#25204f] p-4">
+        <summary className="cursor-pointer font-bold">{card.rarity} · Card stats</summary>
+        <div className="mt-3 space-y-2 wrap-anywhere">
+          <b>Signature moves</b>
+          {card.signatureMoves.map((move, i) => <p key={i}>{move}</p>)}
+          {card.github && <p><b>Weakness:</b> {card.fatalWeakness}</p>}
+          <p>“{card.flavorQuote}”</p>
+        </div>
+      </details>
 
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => void downloadPng()} className="action-btn">
+        <button type="button" onClick={() => void downloadPng()} className="action-btn primary">
           Download PNG
         </button>
         <button type="button" onClick={() => void copyLink()} className="action-btn">
@@ -134,7 +140,7 @@ export function CardExperience({ card }: { card: CardData }) {
           Copy LinkedIn blurb
         </button>
       </div>
-      {status ? <p className="text-sm text-stone-400">{status}</p> : null}
+      {status ? <p role="status">{status}</p> : null}
     </div>
   );
 }

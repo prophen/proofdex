@@ -3,7 +3,7 @@
 ProofDex turns an **X handle** and an optional **GitHub username** into a shareable trading card with two views of the same dataset:
 
 1. **Retro Holographic Card Mode** — 3D tilt, foil shimmer, rarity, archetype, HP, signature moves, weakness, and flavor quote.
-2. **Proof-of-Work Mode** — posting rhythm, Talk-to-Ship score, shipped repos, and a **Verified Shipper** stamp when GitHub is linked. If GitHub is omitted, the card is labeled **X-only — GitHub not linked**.
+2. **Proof-of-Work Mode** — posting rhythm, Talk-to-Ship score, shipped repos, and a **Verified Shipper** stamp when GitHub is linked. Without GitHub, the card only shows X activity.
 
 Built for the Mindcase Break the Feed hackathon.
 

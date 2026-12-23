@@ -52,7 +52,7 @@ export function OgCardImage({ card }: { card: CardData }) {
             {card.flavorQuote}
           </div>
           <div style={{ display: "flex", marginTop: "auto", fontSize: 20, color: tone }}>
-            {card.githubLabel}
+            {card.github ? card.githubLabel : card.postingRhythm.consistency}
             {card.isMock ? "  ·  Demo Data" : ""}
           </div>
         </div>

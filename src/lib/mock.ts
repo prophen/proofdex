@@ -9,6 +9,23 @@ type MockBundle = {
 
 const MOCK_NOW = Date.parse("2026-12-01T12:00:00.000Z");
 
+function example(
+  username: string, displayName: string, quote: string, note: string,
+  weekly: number, commits: number, total: number, names: string[],
+): MockBundle {
+  const posts = postsFrom([quote, note]);
+  posts[1].postedAt = new Date(MOCK_NOW - 14 * 86_400_000 / weekly).toISOString();
+  const repos = names.map((name) => repo(username, name, "Demo project", 12, "TypeScript"));
+  return {
+    profile: {
+      username, displayName, bio: note, avatarUrl: svgAvatarDataUri(username, hashString(username)),
+      followers: 3200, following: 180, tweetCount: 480, location: "", website: "", verified: false,
+    },
+    posts,
+    github: total ? { ...githubProof(username, displayName, repos, commits, 3, 6), publicRepos: total } : null,
+  };
+}
+
 const SHOWCASE: Record<string, MockBundle> = {
   pixel_builder: {
     profile: {
@@ -24,13 +41,13 @@ const SHOWCASE: Record<string, MockBundle> = {
       verified: false,
     },
     posts: postsFrom([
+      "Thread soon on why I keep cards under 400px wide.",
       "Shipped a 3D tilt card prototype before breakfast. The foil shader is finally behaving.",
       "Merged the empty-state rewrite. Tiny copy, huge difference.",
       "Hot take: a changelog is a love letter to future you.",
       "Launched the public demo. Broke two buttons, fixed both, wrote it down.",
-      "Designing the rarity frames tonight. Legendary should feel earned.",
-      "Pushed the keyboard shortcuts. Power users noticed in 4 minutes.",
-      "Thread soon on why I keep cards under 400px wide.",
+      "Sketching the rarity borders tonight. Legendary should feel earned.",
+      "Pushed the navigation shortcuts. Power users noticed in 4 minutes.",
       "Released v0.4 of the sprite pack. 18 new faces, zero meetings.",
     ]),
     github: githubProof("pixel_builder", "Pixel Builder", [
@@ -39,6 +56,24 @@ const SHOWCASE: Record<string, MockBundle> = {
       repo("pixel_builder", "night-notes", "Build logs from late studio sessions", 22, "MDX"),
     ], 41, 9, 27),
   },
+  mira_reads: example("mira_reads", "Mira Reed",
+    "I turned a year of field notes into a pocket guide. Start with the index.",
+    "The glossary doubles as a map.", 5.2, 15, 4, ["field-guide", "ink-map", "lore-log"]),
+  kit_in_color: example("kit_in_color", "Kit Bloom",
+    "My entire night sky fits in a 16-pixel loop. The last frame is a wink.",
+    "I draw sprites at midnight.", 8.4, 18, 5, ["tiny-sky", "hue-wheel", "star-loop"]),
+  remy_fixes: example("remy_fixes", "Remy Bolt",
+    "Found the stray tap that closed the menu. The fix was one line.",
+    "Every bug gets a regression test.", 6.3, 42, 9, ["tap-test", "patch-kit", "menu-lab"]),
+  ari_explains: example("ari_explains", "Ari Moss",
+    "Today we drew a paper map of our first app. Every screen, every turn. Then we built just the first step.",
+    "I teach with pencils and paper.", 4.9, 0, 0, []),
+  jo_gathers: example("jo_gathers", "Jo Vale",
+    "Seven artists, one shared palette. Come see what we made together.",
+    "Community art nights every Friday.", 9.6, 26, 6, ["palette-jam", "crew-kit", "host-log"]),
+  theo_makes: example("theo_makes", "Theo Brick",
+    "The tiny city has a train station now. Next up: a working clock.",
+    "One block at a time.", 5.6, 29, 8, ["block-city", "rail-kit", "tick-tock"]),
   ship_daily: {
     profile: {
       username: "ship_daily",
@@ -218,4 +253,9 @@ export function getMockBundle(
   return { profile, posts, github };
 }
 
-export const SHOWCASE_HANDLES = ["pixel_builder", "ship_daily", "docs_wizard"] as const;
+export const SHOWCASE_HANDLES = Object.keys(SHOWCASE);
+
+export const GALLERY_HANDLES = [
+  "pixel_builder", "mira_reads", "kit_in_color", "remy_fixes",
+  "ari_explains", "jo_gathers", "theo_makes",
+];
