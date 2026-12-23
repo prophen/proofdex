@@ -9,6 +9,7 @@ import { CardExperience } from "./card-experience";
 
 export function Gallery({ cards }: { cards: CardData[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const previousButton = useRef<HTMLButtonElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState<number | null>(null);
   const current = index == null ? null : cards[index];
@@ -45,18 +46,23 @@ export function Gallery({ cards }: { cards: CardData[] }) {
         onKeyDown={e => {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
           e.preventDefault();
-          nextButton.current?.focus();
-          step(e.key === "ArrowRight" ? 1 : -1);
+          const forward = e.key === "ArrowRight";
+          if (e.target instanceof Element && e.target.closest("[data-card-controls]")) {
+            (forward ? nextButton : previousButton).current?.focus();
+          }
+          step(forward ? 1 : -1);
         }}
       >
         <div className="sticky top-0 z-10 mb-4 flex flex-wrap justify-between gap-1 rounded-full bg-[#12102d]">
-          <button className="action-btn" onClick={() => step(-1)}>Previous</button>
+          <button ref={previousButton} className="action-btn" onClick={() => step(-1)}>Previous</button>
           <button ref={nextButton} className="action-btn" onClick={() => step(1)}>Next</button>
           <button className="action-btn" onClick={() => dialog.current?.close()}>Close</button>
         </div>
         {current && (
           <>
-            <CardExperience key={current.handle} card={current} />
+            <div data-card-controls>
+              <CardExperience key={current.handle} card={current} />
+            </div>
             <Link className="block py-5 text-center underline" href={cardPath(current)}>
               Open @{current.handle}’s card
             </Link>
