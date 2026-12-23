@@ -59,14 +59,12 @@ export function Gallery({ cards }: { cards: CardData[] }) {
           <button className="action-btn" onClick={() => dialog.current?.close()}>Close</button>
         </div>
         {current && (
-          <>
-            <div data-card-controls>
-              <CardExperience key={current.handle} card={current} />
-            </div>
+          <div data-card-controls>
+            <CardExperience key={current.handle} card={current} />
             <Link className="block py-5 text-center underline" href={cardPath(current)}>
               Open @{current.handle}’s card
             </Link>
-          </>
+          </div>
         )}
       </dialog>
     </section>
