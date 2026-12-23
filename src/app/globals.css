@@ -1,36 +1,100 @@
 @import "tailwindcss";
 
-:root {
-  --background: #09090b;
-  --foreground: #fafaf9;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-fraunces);
-}
-
 body {
-  background:
-    radial-gradient(circle at top, rgba(245, 196, 81, 0.12), transparent 32%),
-    radial-gradient(circle at 80% 20%, rgba(125, 211, 252, 0.08), transparent 24%),
-    var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), sans-serif;
+  background: #12102d;
+  color: #fffdfa;
+  font-family: Arial, sans-serif;
 }
+
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #74f9e4; outline-offset: 5px; }
+.brand { display: flex; align-items: center; height: 78px; padding-left: 3px; }
+.brand img { width: 180px; height: auto; }
 
 .action-btn {
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 0.6rem 1rem;
-  font-size: 0.875rem;
-  color: #f5f5f4;
+  border: 1px solid #514b79;
+  background: #25204f;
+  padding: .65rem 1rem;
+  font-size: .94rem;
+  font-weight: bold;
+}
+.action-btn:hover { border-color: #74f9e4; }
+.action-btn[aria-pressed=true], .primary { background: #74f9e4; color: #19143f; }
+.primary:hover { background: #adfff2; }
+
+.peek {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: #151532;
+  line-height: 1.3;
 }
 
-.action-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+.rim {
+  position: relative;
+  padding: 2.65cqw;
+  border-radius: 5.8cqw;
+  background: linear-gradient(125deg,#d6bcff,#fff 10%,#98f4f6 20%,#dcd2ff 38%,#fff2bd 57%,#acfff4 70%,#8ba1ff 83%,#ffd3ff);
+  box-shadow: inset 0 0 0 2px #ffffff88, 0 4px #827ab9;
+  font-size: max(1rem, 4.9cqw);
+  transform: var(--tilt, none);
+  transition: transform .18s ease-out;
 }
+
+.rim::before, .foil {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at var(--light, -60%) 45%, white, #adfff699 18%, #ffb2ee55 32%, transparent 55%);
+  mix-blend-mode: soft-light;
+  border-radius: inherit;
+}
+
+.face {
+  position: relative;
+  border-radius: 3.5cqw;
+  overflow: hidden;
+  border: 2px solid #221944;
+  background: #f2f6ff;
+}
+
+.face header, .face section, .face footer { padding: 2.65cqw 3.45cqw; }
+.face header { background: #e9f2ff; }
+.row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1cqw 2cqw; }
+.row > :last-child { margin-left: auto; }
+.face h2 { font-size: max(1.4375rem,7.36cqw); line-height: 1.12; letter-spacing: -.05em; font-weight: 700; }
+.handle { min-height: 28px; margin-top: 1cqw; }
+.handle img { width: 112px; height: auto; flex: none; }
+.art { position: relative; aspect-ratio: 1.82; isolation: isolate; background: #12102d; }
+.foil { mix-blend-mode: screen; mask-size: 100% 100%; mask-repeat: no-repeat; }
+.title { background: #25204f; padding: 1.65cqw 3.45cqw; color: white; }
+.title strong { font-size: max(1.2rem,6cqw); letter-spacing: -.035em; }
+.title b { color: #9efff1; }
+.face blockquote { font-size: max(1.0625rem,5.18cqw); margin-top: 1.25cqw; }
+.face footer { background: #e3edff; border-top: 2px solid #bcbce6; }
+.face p { margin-top: .7cqw; }
+
+@keyframes sweep {
+  0%, 100% { --light: -60%; }
+  50% { --light: 150%; }
+}
+@property --light {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: -60%;
+}
+.playing .rim { animation: sweep 3.7s ease-in-out; }
+.shift { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .peek .rim { animation: none; transform: none; transition: none; }
+  .play { display: none; }
+  .shift { display: inline-block; }
+}
+
+dialog { margin: auto; width: min(94%, 480px); max-width: none; color: inherit; background: transparent; }
+dialog::backdrop { background: #0b0927ed; }
+body:has(dialog[open]) { overflow: hidden; }

@@ -14,7 +14,7 @@ export function linkedInBlurb(card: CardData, url: string): string {
         .slice(0, 3)
         .map((repo) => repo.name)
         .join(", ")}.`
-    : " GitHub not linked.";
+    : "";
   return `${card.displayName} (@${card.handle}) — ${card.archetype}. Talk-to-Ship ${card.talkToShipScore}/99. ${card.postingRhythm.consistency}.${github} ${url}`;
 }
 

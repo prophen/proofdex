@@ -185,6 +185,7 @@ export function buildCardData(input: {
     hp: deriveHp(input.profile, rhythm, input.github),
     signatureMoves: deriveSignatureMoves(posts),
     fatalWeakness: deriveWeakness(posts, talkToShipScore, input.github),
+    featuredPost: originalPosts(posts)[0]?.text.trim(),
     flavorQuote: deriveFlavorQuote(input.profile, posts),
     postingRhythm: rhythm,
     talkToShipScore,
@@ -192,7 +193,7 @@ export function buildCardData(input: {
     verifiedShipper: githubLinked,
     githubLabel: githubLinked
       ? "Verified Shipper"
-      : "X-only — GitHub not linked",
+      : "",
     isMock: input.isMock,
     cached: Boolean(input.cached),
     generatedAt: input.generatedAt ?? "2026-12-01T12:00:00.000Z",

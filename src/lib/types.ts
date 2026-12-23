@@ -70,6 +70,7 @@ export type CardData = {
   hp: number;
   signatureMoves: [string, string];
   fatalWeakness: string;
+  featuredPost?: string;
   flavorQuote: string;
   postingRhythm: PostingRhythm;
   talkToShipScore: number;

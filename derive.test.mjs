@@ -13,7 +13,8 @@ const hooks = registerHooks({
   },
 });
 const { buildCardData, deriveTalkToShipScore } = await import("./src/lib/derive.ts");
-const { getMockBundle } = await import("./src/lib/mock.ts");
+const { creatureFor } = await import("./src/lib/creatures.ts");
+const { getMockBundle, GALLERY_HANDLES } = await import("./src/lib/mock.ts");
 hooks.deregister();
 
 function example(handle, githubUsername, dates) {
@@ -67,4 +68,17 @@ test("insufficient dates give no rate or cadence bonus but preserve content", ()
     assert.equal(card.archetype, reference.archetype);
   }
   assert.equal(example("docs_wizard", null, []).postingRhythm.postsPerWeek, null);
+});
+
+test("the gallery derives all seven creatures independently of linking", () => {
+  const creatures = ["Slipfin", "Quillume", "Prismoth", "Rivetusk", "Lumoss", "Coronet", "Brickback"];
+  for (const linked of [true, false]) {
+    const cards = GALLERY_HANDLES.map(handle => example(handle, linked ? handle : null));
+    assert.deepEqual(cards.map(card => creatureFor(card.archetype)), creatures);
+    for (const card of cards) {
+      assert.ok(card.featuredPost);
+      assert.equal(Boolean(card.github), linked);
+      assert.equal(Boolean(card.githubLabel), linked);
+    }
+  }
 });

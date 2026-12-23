@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { CardExperience } from "@/components/card-experience";
 import { CardGeneratedTracker } from "@/components/card-generated-tracker";
 import { CardError, getCard } from "@/lib/card";
-import { cardPath } from "@/lib/share";
+import { Brand } from "@/components/brand";
 import type { CardData } from "@/lib/types";
 
 type CardPageProps = {
@@ -27,7 +27,7 @@ export async function generateMetadata({
       recordGeneration: false,
     });
     const title = card.isMock ? `${card.displayName} · Demo Data` : `${card.displayName} (@${card.handle})`;
-    const description = `${card.isMock ? "Demo Data · " : ""}${card.rarity} ${card.archetype} · Talk-to-Ship ${card.talkToShipScore}/99 · ${card.githubLabel}`;
+    const description = `${card.isMock ? "Demo Data · " : ""}${card.rarity} ${card.archetype} · Talk-to-Ship ${card.talkToShipScore}/99${card.github ? " · " + card.githubLabel : ""}`;
     const image = card.githubUsername
       ? `/api/og/${encodeURIComponent(card.handle)}?gh=${encodeURIComponent(card.githubUsername)}`
       : `/api/og/${encodeURIComponent(card.handle)}`;
@@ -72,9 +72,9 @@ async function CardPageInner({ params, searchParams }: CardPageProps) {
   if (!result.card) {
     return (
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-4 px-5 py-16 text-center">
-        <h1 className="font-serif text-3xl">Card unavailable</h1>
+        <h1 className="font-bold text-3xl">Card unavailable</h1>
         <p className="text-stone-400">{result.error}</p>
-        <Link href="/" className="text-amber-200 underline">
+        <Link href="/" className="text-teal-200 underline">
           Back to ProofDex
         </Link>
       </main>
@@ -83,13 +83,8 @@ async function CardPageInner({ params, searchParams }: CardPageProps) {
 
   const card = result.card;
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-8 px-5 py-10">
-      <div className="flex w-full flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <Link href="/" className="font-serif text-2xl text-amber-100">
-          ProofDex
-        </Link>
-        <p className="truncate text-sm text-stone-400">{cardPath(card)}</p>
-      </div>
+    <main className="mx-auto w-[94%] max-w-[460px] pb-10">
+      <Brand />
       <CardGeneratedTracker card={card} />
       <CardExperience card={card} />
     </main>
