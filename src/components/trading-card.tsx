@@ -158,7 +158,7 @@ function ProofFace({ card }: { card: CardData }) {
         </div>
         <div className="rounded-xl bg-white p-3">
           <dt className="text-stone-500">Posts / week</dt>
-          <dd className="font-medium">{card.postingRhythm.postsPerWeek}</dd>
+          <dd className="font-medium">{card.postingRhythm.postsPerWeek ?? "Unknown"}</dd>
         </div>
       </dl>
 

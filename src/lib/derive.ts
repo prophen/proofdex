@@ -8,7 +8,7 @@ import type {
   XProfile,
 } from "@/lib/types";
 
-const SHIP_WORDS = /\b(shipped|launched|merged|deployed|released|committed|pushed|published|changelog)\b/i;
+const SHIP_WORDS = /\b(shipped|launched|merged|deployed|released|committed|pushed|published)\b/i;
 const TALK_WORDS = /\b(soon|thinking|ideas?|planning|maybe|threads?|hot take|someday)\b/i;
 
 const ARCHETYPES = [
@@ -25,19 +25,19 @@ function originalPosts(posts: XPost[]): XPost[] {
 }
 
 export function derivePostingRhythm(posts: XPost[]): PostingRhythm {
-  if (posts.length === 0) {
-    return {
-      postsPerWeek: 0,
-      peakHourUtc: "n/a",
-      consistency: "Quiet feed",
-      sampleSize: 0,
-    };
-  }
-
   const times = posts
     .map((post) => Date.parse(post.postedAt))
     .filter((value) => Number.isFinite(value))
     .sort((a, b) => a - b);
+
+  if (times.length < 2 || times[0] === times[times.length - 1]) {
+    return {
+      postsPerWeek: null,
+      peakHourUtc: "n/a",
+      consistency: "Not enough dates",
+      sampleSize: times.length,
+    };
+  }
 
   const hours = new Array<number>(24).fill(0);
   for (const time of times) {
@@ -45,19 +45,9 @@ export function derivePostingRhythm(posts: XPost[]): PostingRhythm {
   }
   const peakHour = hours.indexOf(Math.max(...hours));
 
-  let postsPerWeek = posts.length;
-  if (times.length >= 2) {
-    const spanDays = Math.max(1, (times[times.length - 1] - times[0]) / 86_400_000);
-    postsPerWeek = (posts.length / spanDays) * 7;
-  }
-
-  const gaps: number[] = [];
-  for (let i = 1; i < times.length; i += 1) {
-    gaps.push((times[i] - times[i - 1]) / 86_400_000);
-  }
-  const avgGap = gaps.length
-    ? gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length
-    : 7;
+  const spanDays = (times[times.length - 1] - times[0]) / 86_400_000;
+  const postsPerWeek = (times.length / Math.max(1, spanDays)) * 7;
+  const avgGap = spanDays / (times.length - 1);
 
   const consistency =
     avgGap <= 1.2 ? "Daily cadence" : avgGap <= 3 ? "Steady weekly rhythm" : "Burst poster";
@@ -66,7 +56,7 @@ export function derivePostingRhythm(posts: XPost[]): PostingRhythm {
     postsPerWeek: Math.round(postsPerWeek * 10) / 10,
     peakHourUtc: `${String(peakHour).padStart(2, "0")}:00 UTC`,
     consistency,
-    sampleSize: posts.length,
+    sampleSize: times.length,
   };
 }
 
@@ -160,7 +150,7 @@ export function deriveHp(
   github: GitHubProof | null,
 ): number {
   const base = 60 + Math.min(40, Math.round(Math.log10(profile.followers + 10) * 12));
-  const cadence = Math.min(30, Math.round(rhythm.postsPerWeek * 2));
+  const cadence = Math.min(30, Math.round((rhythm.postsPerWeek ?? 0) * 2));
   const ship = github ? Math.min(40, github.recentCommits) : 0;
   return clamp(base + cadence + ship, 70, 180);
 }

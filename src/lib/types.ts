@@ -50,7 +50,7 @@ export type GitHubProof = {
 };
 
 export type PostingRhythm = {
-  postsPerWeek: number;
+  postsPerWeek: number | null;
   peakHourUtc: string;
   consistency: string;
   sampleSize: number;
