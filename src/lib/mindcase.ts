@@ -118,13 +118,13 @@ async function runAgent(agentId: string, params: Record<string, unknown>): Promi
 
   if (!json) throw new Error(`Mindcase ${agentId} returned an empty body`);
   if (json.status === "completed" && !json.truncated) return rowsFrom(json.data ?? json);
-  if (json.job_id && (json.status === "running" || json.status === "queued" || json.truncated)) {
+  if (json.job_id && (
+    json.status === "running" || json.status === "queued" ||
+    (json.status === "completed" && json.truncated)
+  )) {
     return rowsFrom(await pollJob(json.job_id));
   }
-  if (json.status === "failed") {
-    throw new Error(`Mindcase ${agentId} failed`);
-  }
-  return rowsFrom(json.data ?? json);
+  throw new Error(`Mindcase ${agentId} did not complete: ${json.status ?? "unknown"}`);
 }
 
 export function parseXProfile(row: Record<string, unknown>, fallbackHandle: string): XProfile {
@@ -136,20 +136,20 @@ export function parseXProfile(row: Record<string, unknown>, fallbackHandle: stri
     avatarUrl: asString(row.profilePicture) || asString(row.avatarUrl),
     followers: asNumber(row.followers),
     following: asNumber(row.following),
-    tweetCount: asNumber(row.tweets) || asNumber(row.tweetCount),
+    tweetCount: asNumber(row.tweets, asNumber(row.tweetCount)),
     location: asString(row.location),
     website: asString(row.website),
-    verified: asBoolean(row.blueVerified) || asBoolean(row.verified),
+    verified: asBoolean(row.blueVerified ?? row.verified),
   };
 }
 
 export function parseXPost(row: Record<string, unknown>): XPost | null {
   const text = asString(row.tweetText) || asString(row.text);
-  if (!text) return null;
+  if (!text.trim()) return null;
   return {
     id: asString(row.tweetId) || asString(row.id) || text.slice(0, 12),
     text,
-    postedAt: asString(row.postedDate) || asString(row.createdAt) || new Date().toISOString(),
+    postedAt: asString(row.postedDate) || asString(row.createdAt),
     likes: asNumber(row.likes),
     retweets: asNumber(row.retweets),
     replies: asNumber(row.replies),
@@ -160,7 +160,8 @@ export function parseXPost(row: Record<string, unknown>): XPost | null {
 
 export function parseMindcaseRepo(row: Record<string, unknown>): GitHubRepo | null {
   const name = asString(row.name);
-  const fullName = asString(row.fullName) || name;
+  const owner = asString(row.owner);
+  const fullName = asString(row.fullName) || (owner && name ? `${owner}/${name}` : name);
   if (!name && !fullName) return null;
   const url = asString(row.url);
   return {
@@ -175,10 +176,11 @@ export function parseMindcaseRepo(row: Record<string, unknown>): GitHubRepo | nu
 }
 
 export async function fetchMindcaseProfile(handle: string): Promise<XProfile> {
-  // Verify params.inputs vs other accepted handle fields at https://docs.mindcase.co/apis
   const rows = await runAgent("twitter/profiles", { inputs: [handle], maxResults: 1 });
   const row = rows[0];
-  if (!row) throw new Error(`No Mindcase profile for @${handle}`);
+  if (!row || asString(row.username).replace(/^@/, "").toLowerCase() !== handle.toLowerCase()) {
+    throw new Error(`No matching Mindcase profile for @${handle}`);
+  }
   return parseXProfile(row, handle);
 }
 

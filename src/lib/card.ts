@@ -11,7 +11,7 @@ import {
   fetchMindcaseTweets,
   githubProofFromMindcaseRepos,
 } from "@/lib/mindcase";
-import { getMockBundle } from "@/lib/mock";
+import { getMockBundle, SHOWCASE_HANDLES } from "@/lib/mock";
 import {
   cacheKey,
   normalizeGitHubUsername,
@@ -117,6 +117,16 @@ export async function getCard(options: {
     : null;
   if (options.githubRaw && !githubUsername) {
     throw new CardError("Enter a valid GitHub username.", 400);
+  }
+
+  // Never serve a cached live identity or fetch real data for gallery handles.
+  if (SHOWCASE_HANDLES.some((name) => name === handle)) {
+    return buildCardData({
+      handle,
+      githubUsername,
+      ...getMockBundle(handle, githubUsername),
+      isMock: true,
+    });
   }
 
   const cached = await readCachedCard(handle, githubUsername);

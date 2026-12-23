@@ -26,8 +26,8 @@ export async function generateMetadata({
       skipRateLimit: true,
       recordGeneration: false,
     });
-    const title = `${card.displayName} (@${card.handle})`;
-    const description = `${card.rarity} ${card.archetype} · Talk-to-Ship ${card.talkToShipScore}/99 · ${card.githubLabel}`;
+    const title = card.isMock ? `${card.displayName} · Demo Data` : `${card.displayName} (@${card.handle})`;
+    const description = `${card.isMock ? "Demo Data · " : ""}${card.rarity} ${card.archetype} · Talk-to-Ship ${card.talkToShipScore}/99 · ${card.githubLabel}`;
     const image = card.githubUsername
       ? `/api/og/${encodeURIComponent(card.handle)}?gh=${encodeURIComponent(card.githubUsername)}`
       : `/api/og/${encodeURIComponent(card.handle)}`;
