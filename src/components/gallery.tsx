@@ -9,6 +9,7 @@ import { CardExperience } from "./card-experience";
 
 export function Gallery({ cards }: { cards: CardData[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState<number | null>(null);
   const current = index == null ? null : cards[index];
 
@@ -42,13 +43,15 @@ export function Gallery({ cards }: { cards: CardData[] }) {
         aria-label="Fictional profiles"
         onClose={() => setIndex(null)}
         onKeyDown={e => {
-          if (e.key === "ArrowRight") step(1);
-          if (e.key === "ArrowLeft") step(-1);
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          e.preventDefault();
+          nextButton.current?.focus();
+          step(e.key === "ArrowRight" ? 1 : -1);
         }}
       >
         <div className="sticky top-0 z-10 mb-4 flex flex-wrap justify-between gap-1 rounded-full bg-[#12102d]">
           <button className="action-btn" onClick={() => step(-1)}>Previous</button>
-          <button className="action-btn" onClick={() => step(1)}>Next</button>
+          <button ref={nextButton} className="action-btn" onClick={() => step(1)}>Next</button>
           <button className="action-btn" onClick={() => dialog.current?.close()}>Close</button>
         </div>
         {current && (
