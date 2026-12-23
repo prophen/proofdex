@@ -20,7 +20,14 @@ function reset(event: PointerEvent<HTMLDivElement>) {
   event.currentTarget.style.removeProperty("--tilt");
 }
 
-export function TradingCard({ card, mode, children }: { card: CardData; mode: CardMode; children?: React.ReactNode }) {
+type TradingCardProps = {
+  card: CardData;
+  mode: CardMode;
+  thumbnail?: boolean;
+  children?: React.ReactNode;
+};
+
+export function TradingCard({ card, mode, thumbnail = false, children }: TradingCardProps) {
   const creature = creatureFor(card.archetype);
   const proof = mode === "proof_of_work";
   const github = card.githubUsername && card.github;
@@ -38,7 +45,14 @@ export function TradingCard({ card, mode, children }: { card: CardData; mode: Ca
           </header>
           {!proof && (
             <div className="art">
-              <Image src={`/peek/illustrations/${creature}.png`} fill alt="" unoptimized loading="eager" />
+              <Image
+                src={`/peek/illustrations/${creature}.png`}
+                fill
+                alt=""
+                sizes={thumbnail ? "(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw" : undefined}
+                unoptimized={!thumbnail}
+                loading={thumbnail ? "lazy" : "eager"}
+              />
               <div className="foil" style={{ maskImage: `url(/peek/foil-masks/${creature}.webp)` }} />
             </div>
           )}

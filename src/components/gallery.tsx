@@ -24,7 +24,7 @@ export function Gallery({ cards }: { cards: CardData[] }) {
       <p className="mt-1 mb-6 text-indigo-200">Open a card to explore a fictional profile.</p>
       <div className="grid items-start gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {cards.map((card, i) => (
-          <TradingCard key={card.handle} card={card} mode="retro">
+          <TradingCard key={card.handle} card={card} mode="retro" thumbnail>
             <button
               type="button"
               className="absolute inset-0 rounded-3xl"
